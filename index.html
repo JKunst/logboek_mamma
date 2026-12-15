@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dagboek benen</title>
+<meta name="claude:search" content="Een eenvoudig klachtendagboek voor de benen. Je geeft met een schuifje aan hoe je je voelt, kiest wat je hebt gedaan en hoe lang, en beschrijft je klachten; datum en tijd worden automatisch vastgelegd. Een tweede tabblad toont alle notities per dag en exporteert ze naar Excel. Lijkt op een symptoomdagboek of pijndagboek.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121a24);--ink:light-dark(#18202b,#e9eef5);--soft:light-dark(#5a6472,#a6b0bd);--line:light-dark(#d9dee5,#2b3644);--field:light-dark(#f3f5f8,#1b2531);--deep:#1f3a5f;--acc:#ff7a59;--accInk:#1a0f0a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);color:#fff;padding:20px 0 0}
+header h1{margin:0 0 4px;font-size:32px;line-height:1.05}
+header p{margin:0 0 16px;color:#c9d6e8;font-size:16px}
+nav{display:flex;gap:6px}
+nav a{flex:1;text-align:center;padding:14px 8px;border-radius:12px 12px 0 0;color:#fff;text-decoration:none;font-weight:700;background:rgba(255,255,255,.12)}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Dagboek benen</h1>
+    <p id="today"></p>
+    <nav>
+      <a href="#invullen" id="t-in">Invullen</a>
+      <a href="#overzicht" id="t-ov">Overzicht</a>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:20px 0 48px}
+section[hidden]{display:none}
+h2{font-size:22px;margin:28px 0 10px;line-height:1.2}
+h2:first-child{margin-top:4px}
+.hint{color:var(--soft);font-size:16px;margin:-4px 0 10px}
+.score{background:var(--field);border-radius:16px;padding:18px}
+.score .big{display:flex;align-items:baseline;gap:12px}
+.score .num{font-size:56px;font-weight:700;line-height:1}
+.score .word{font-size:22px;font-weight:700}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:10px 0 0}
+.ends{display:flex;justify-content:space-between;color:var(--soft);font-size:15px}
+.act{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 44px;gap:8px;margin-bottom:8px;align-items:center}
+.act .other{grid-column:1/3}
+select,input[type=text],textarea{width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:17px}
+textarea{min-height:120px;resize:vertical}
+.x{width:44px;height:48px;border:0;border-radius:12px;background:var(--field);font-size:24px;cursor:pointer}
+.ghost{border:2px dashed var(--line);background:none;border-radius:12px;padding:10px 14px;cursor:pointer;width:100%;min-height:48px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border:2px solid var(--line);border-radius:999px;cursor:pointer;min-height:44px;font-size:16px}
+.chips input{width:20px;height:20px;accent-color:var(--deep)}
+.chips label:has(input:checked){border-color:var(--deep);background:light-dark(#e3ebf6,#223349)}
+.when{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+input[type=datetime-local]{width:100%;min-height:52px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-size:18px}
+.now{width:auto;padding:0 18px;font-weight:700;height:52px}
+.side{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.side label:has(input:checked){border-color:var(--acc);background:light-dark(#ffe9e2,#3a241d)}
+.save{margin-top:24px;width:100%;min-height:60px;border:0;border-radius:14px;background:var(--acc);color:var(--accInk);font-size:21px;font-weight:700;cursor:pointer}
+.note{margin-top:12px;padding:12px 14px;border-radius:12px;background:light-dark(#e6f4ea,#1d3326);font-weight:700}
+.warn{padding:12px 14px;border-radius:12px;background:light-dark(#fff1d6,#3a2d12);font-size:16px;margin-bottom:16px}
+</style>
+<main class="wrap">
+<div class="warn" id="nostore" hidden>Let op: deze browser kan hier niets bewaren. Gebruik de Excel-export regelmatig, of open de pagina in een gewone browser.</div>
+
+<section id="invullen">
+  <form id="f">
+    <h2>Wanneer?</h2>
+    <p class="hint">Staat automatisch op nu. Later invullen? Pas de tijd aan.</p>
+    <div class="when"><input type="datetime-local" id="dt" aria-label="Datum en tijd"><button type="button" class="x now" id="nowBtn">Nu</button></div>
+
+    <h2>Hoe voel ik me?</h2>
+    <div class="score">
+      <div class="big"><span class="num" id="sv">5</span><span class="word" id="sw"></span></div>
+      <input type="range" id="sc" min="1" max="10" value="5" aria-label="Hoe voel ik me, 1 tot 10">
+      <div class="ends"><span>1 = heel veel klachten</span><span>10 = geen klachten</span></div>
+    </div>
+
+    <h2>Waar zit de last?</h2>
+    <p class="hint">Aanvinken wat past, meer dan één kan.</p>
+    <div class="chips" id="locs"></div>
+    <div class="chips side" id="side"></div>
+
+    <h2>Wat merk ik?</h2>
+    <div class="chips" id="syms"></div>
+
+    <h2>Hoe lang duurde de klacht?</h2>
+    <select id="kd" aria-label="Hoe lang duurde de klacht"></select>
+
+    <h2>Wat hielp?</h2>
+    <p class="hint">Mag je ook later in het overzicht aanvullen.</p>
+    <input type="text" id="hp" list="helps" placeholder="Bijvoorbeeld: aan tafel gaan zitten">
+    <datalist id="helps"></datalist>
+
+    <h2>Wat heb ik daarvoor gedaan?</h2>
+    <p class="hint">Kies een activiteit en hoe lang. Meer dan één kan.</p>
+    <div id="acts"></div>
+    <button type="button" class="ghost" id="addAct">+ Nog een activiteit</button>
+
+    <h2>Beschrijving van de klachten</h2>
+    <textarea id="txt" placeholder="Bijvoorbeeld: na het wandelen tintelingen in beide voeten, 's avonds branderig gevoel in de kuiten."></textarea>
+
+    <button class="save" type="submit">Opslaan</button>
+    <div class="note" id="ok" hidden></div>
+  </form>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.tools button,.tools label{flex:1 1 180px;min-height:52px;border:2px solid var(--deep);background:var(--deep);color:#fff;border-radius:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:8px 12px;text-align:center;font-size:17px}
+.tools .sec{background:none;color:var(--ink);border-color:var(--line)}
+.stat{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0 4px;color:var(--soft);font-size:16px}
+.stat b{color:var(--ink);font-size:22px;display:block}
+.day{margin-top:26px}
+.day h3{margin:0 0 8px;font-size:20px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:2px solid var(--line);padding-bottom:6px}
+.day h3 span{color:var(--soft);font-weight:400;font-size:16px}
+.e{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.dot{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;font-size:26px;font-weight:700;color:#111}
+.e .t{font-weight:700}
+.e p{margin:2px 0}
+.e .m{color:var(--soft);font-size:16px}
+.del{margin-top:6px;border:0;background:none;color:var(--soft);text-decoration:underline;cursor:pointer;padding:8px 0;font-size:15px}
+.del.sure{color:#c0392b;font-weight:700}
+.btns{display:flex;gap:18px}
+.edit{border:0;background:none;color:var(--deep);font-weight:700;text-decoration:underline;cursor:pointer;padding:8px 0;margin-top:6px;font-size:15px}
+:root[data-theme=dark] .edit{color:#9cc0f0}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .edit{color:#9cc0f0}}
+.ed{margin-top:10px;padding:14px;background:var(--field);border-radius:14px;display:grid;gap:10px}
+.ed label{font-weight:700;font-size:16px;display:grid;gap:4px}
+.ed textarea{min-height:90px}
+.ed .row{display:flex;gap:8px}
+.ed .row button{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer}
+.ed .row .go{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.empty{padding:28px;text-align:center;background:var(--field);border-radius:16px;color:var(--soft)}
+</style>
+<section id="overzicht" hidden>
+  <div class="tools">
+    <button type="button" id="xl">Download Excel</button>
+    <button type="button" class="sec" id="cp">Kopieer als tabel</button>
+    <label class="sec" for="imp">Herstel uit Excel<input type="file" id="imp" accept=".xlsx" hidden></label>
+  </div>
+  <div class="note" id="msg" hidden></div>
+  <div class="stat" id="stat"></div>
+  <div id="list"></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const KEY='beendagboek_v1';
+const ACTS=['Wandelen','Fietsen','Stofzuigen','Huishouden','Koken / keukenwerk','Boodschappen doen','Traplopen','Lang staan','Lang zitten','Aan tafel zitten / eten','Tuinieren','Autorijden','Sporten / gym','Buiten in de kou','Rusten / liggen','Slapen'];
+const LOCS=['Voeten','Enkels','Kuiten','Knieën','Bovenbenen','Billen','Heupen','Onderrug','Rug','Schouders','Nek','Algehele verkramping'];
+const SIDES=['Links','Rechts','Beide'];
+const HELPS=['Gaan zitten','Gaan liggen','Rustig bewegen / lopen','Rekken en strekken','Bewust ontspannen / loslaten','Warmte','Andere schoenen aan','Benen omhoog','Pijnstiller','Ging vanzelf over','Niets hielp'];
+const KD=['','Korter dan 5 min','5 - 10 min','10 - 30 min','30 - 60 min','1 - 2 uur','2 - 4 uur','Langer dan 4 uur','Hele dag','Nog steeds bezig'];
+const DUR=[['',"Hoe lang?"],[15,'15 min'],[30,'30 min'],[45,'45 min'],[60,'1 uur'],[90,'1,5 uur'],[120,'2 uur'],[180,'3 uur'],[240,'4 uur of langer']];
+const SYMS=['Pijn','Tintelingen','Doof gevoel','Branderig','Kou','Krampen','Stijf / strak','Zwaar / moe','Onrustige benen','Zwakte','Evenwicht minder'];
+const WORDS=['','Heel slecht','Heel slecht','Slecht','Slecht','Matig','Matig','Goed','Goed','Heel goed','Heel goed'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const col=s=>`hsl(${(s-1)*12},75%,${62}%)`;
+const durTxt=m=>(DUR.find(d=>d[0]==m)||[0,m?m+' min':''])[1];
+const pad=n=>String(n).padStart(2,'0');
+const dKey=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dNice=d=>d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'});
+const tNice=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+let store=true,data=[];
+try{data=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){store=false}
+try{localStorage.setItem(KEY+'_t','1')}catch(e){store=false}
+$('nostore').hidden=store;
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){$('nostore').hidden=false}};
+
+$('today').textContent='Vandaag: '+dNice(new Date());
+
+// tabs
+const show=()=>{const ov=location.hash==='#overzicht';$('invullen').hidden=ov;$('overzicht').hidden=!ov;$('t-in').removeAttribute('aria-current');$('t-ov').removeAttribute('aria-current');$(ov?'t-ov':'t-in').setAttribute('aria-current','page');if(ov)render()};
+addEventListener('hashchange',show);
+
+// slider
+const sc=$('sc');
+const upd=()=>{$('sv').textContent=sc.value;$('sw').textContent=WORDS[sc.value];$('sv').style.color=col(sc.value)};
+sc.addEventListener('input',upd);
+
+// activities
+const actRow=()=>{
+  const r=document.createElement('div');r.className='act';
+  r.innerHTML=`<select class="a" aria-label="Activiteit"><option value="">Kies activiteit…</option>${ACTS.map(a=>`<option>${a}</option>`).join('')}<option value="__">Iets anders…</option></select>
+  <select class="d" aria-label="Hoe lang">${DUR.map(d=>`<option value="${d[0]}">${d[1]}</option>`).join('')}</select>
+  <button type="button" class="x" aria-label="Weghalen">×</button>
+  <input type="text" class="other" placeholder="Wat heb je gedaan?" hidden>`;
+  const a=r.querySelector('.a'),o=r.querySelector('.other');
+  a.addEventListener('change',()=>{o.hidden=a.value!=='__';if(!o.hidden)o.focus()});
+  r.querySelector('.x').addEventListener('click',()=>{r.remove();if(!$('acts').children.length)actRow()});
+  $('acts').appendChild(r);
+};
+$('addAct').addEventListener('click',actRow);
+const chips=(id,arr,type='checkbox')=>$(id).innerHTML=arr.map(s=>`<label><input type="${type}" name="${id}" value="${s}">${s}</label>`).join('');
+chips('syms',SYMS);chips('locs',LOCS);chips('side',SIDES,'radio');
+const kdOpts=v=>KD.map(k=>`<option value="${k}"${k===v?' selected':''}>${k||'Kies…'}</option>`).join('');
+$('kd').innerHTML=kdOpts('');
+$('helps').innerHTML=HELPS.map(h=>`<option value="${h}">`).join('');
+const checked=id=>[...document.querySelectorAll(`#${id} input:checked`)].map(i=>i.value);
+
+// time: follows the clock until she changes it
+const dt=$('dt');let dtEdited=false;
+const toLocal=d=>`${dKey(d)}T${tNice(d)}`;
+const setNow=()=>{dt.value=toLocal(new Date());dtEdited=false};
+dt.addEventListener('change',()=>dtEdited=true);
+$('nowBtn').addEventListener('click',setNow);
+setInterval(()=>{if(!dtEdited)dt.value=toLocal(new Date())},30000);
+
+const reset=()=>{$('acts').innerHTML='';actRow();sc.value=5;upd();$('txt').value='';$('kd').value='';$('hp').value='';setNow();document.querySelectorAll('#syms input,#locs input,#side input').forEach(i=>i.checked=false)};
+
+$('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const acts=[...document.querySelectorAll('#acts .act')].map(r=>{
+    let a=r.querySelector('.a').value;if(a==='__')a=r.querySelector('.other').value.trim();
+    return{a,d:+r.querySelector('.d').value||0}}).filter(x=>x.a);
+  const now=new Date();
+  let when=now;
+  if(dtEdited&&dt.value){const p=new Date(dt.value);if(!isNaN(p))when=p}
+  data.push({id:now.getTime(),ts:when.getTime(),saved:now.getTime(),score:+sc.value,loc:checked('locs'),side:checked('side')[0]||'',sym:checked('syms'),kd:$('kd').value,help:$('hp').value.trim(),acts,text:$('txt').value.trim()});
+  persist();reset();
+  const ok=$('ok');ok.hidden=false;ok.textContent=`Opgeslagen voor ${dKey(when)===dKey(now)?'vandaag':dNice(when)} ${tNice(when)}. Dank je!`;
+  clearTimeout(ok._t);ok._t=setTimeout(()=>ok.hidden=true,5000);
+  scrollTo({top:0,behavior:'smooth'});
+});
+
+// overview
+const actStr=e=>e.acts.map(x=>x.a+(x.d?` (${durTxt(x.d)})`:'')).join(', ');
+const locStr=e=>(e.loc||[]).join(', ')+(e.side&&(e.loc||[]).length?` (${e.side.toLowerCase()})`:e.side||'');
+function render(){
+  const s=[...data].sort((a,b)=>b.ts-a.ts);
+  if(!s.length){$('stat').innerHTML='';$('list').innerHTML='<div class="empty">Nog niets ingevuld. Ga naar <b>Invullen</b> om te beginnen.</div>';return}
+  const days={};s.forEach(e=>{const k=dKey(new Date(e.ts));(days[k]=days[k]||[]).push(e)});
+  const avg=a=>(a.reduce((t,e)=>t+e.score,0)/a.length).toFixed(1).replace('.',',');
+  $('stat').innerHTML=`<div><b>${s.length}</b>notities</div><div><b>${Object.keys(days).length}</b>dagen</div><div><b>${avg(s)}</b>gemiddeld</div>`;
+  $('list').innerHTML=Object.entries(days).map(([k,es])=>`<div class="day"><h3>${esc(dNice(new Date(es[0].ts)))}<span>gem. ${avg(es)}</span></h3>${es.map(e=>`
+    <div class="e"><div class="dot" style="background:${col(e.score)}">${e.score}</div><div>
+      <p class="t">${tNice(new Date(e.ts))} · ${WORDS[e.score]}</p>
+      ${e.acts.length?`<p>${esc(actStr(e))}</p>`:''}
+      ${locStr(e)?`<p><b>Waar:</b> ${esc(locStr(e))}</p>`:''}
+      ${(e.sym.length||e.kd)?`<p class="m">${esc([e.sym.join(', '),e.kd&&('duurde '+e.kd.toLowerCase())].filter(Boolean).join(' · '))}</p>`:''}
+      ${e.help?`<p><b>Wat hielp:</b> ${esc(e.help)}</p>`:''}
+      ${e.text?`<p>${esc(e.text)}</p>`:''}
+      <div class="btns"><button class="edit" data-id="${e.id}">Aanpassen</button><button class="del" data-id="${e.id}">Verwijderen</button></div>
+      <div class="slot"></div></div></div>`).join('')}</div>`).join('');
+}
+$('list').addEventListener('click',ev=>{
+  const ed=ev.target.closest('.edit');
+  if(ed){
+    const e=data.find(x=>x.id==ed.dataset.id),slot=ed.closest('.e').querySelector('.slot');
+    if(slot.innerHTML){slot.innerHTML='';return}
+    slot.innerHTML=`<div class="ed">
+      <label>Hoe lang duurde de klacht?<select class="k">${kdOpts(e.kd||'')}</select></label>
+      <label>Wat hielp?<input type="text" class="h" list="helps"></label>
+      <label>Beschrijving<textarea class="t"></textarea></label>
+      <div class="row"><button type="button" class="no">Annuleren</button><button type="button" class="go">Opslaan</button></div></div>`;
+    slot.querySelector('.h').value=e.help||'';slot.querySelector('.t').value=e.text||'';
+    slot.querySelector('.no').onclick=()=>slot.innerHTML='';
+    slot.querySelector('.go').onclick=()=>{e.kd=slot.querySelector('.k').value;e.help=slot.querySelector('.h').value.trim();e.text=slot.querySelector('.t').value.trim();e.edited=Date.now();persist();render();msg('Aangepast.')};
+    return;
+  }
+  const b=ev.target.closest('.del');if(!b)return;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Zeker weten? Tik nog een keer';setTimeout(()=>{b.classList.remove('sure');b.textContent='Verwijderen'},4000);return}
+  data=data.filter(e=>e.id!=b.dataset.id);persist();render();
+});
+
+// export
+const HEAD=['Datum','Tijd','Score (1-10)','Gevoel','Waar','Kant','Wat merk ik','Duur klacht','Wat hielp','Activiteiten','Totale duur activiteit (min)','Beschrijving','Ingevuld op'];
+const rows=()=>[...data].sort((a,b)=>a.ts-b.ts).map(e=>{const d=new Date(e.ts),s=new Date(e.saved||e.ts);return[d.toLocaleDateString('nl-NL'),tNice(d),e.score,WORDS[e.score],(e.loc||[]).join(', '),e.side||'',e.sym.join(', '),e.kd||'',e.help||'',actStr(e),e.acts.reduce((t,x)=>t+x.d,0)||'',e.text,`${s.toLocaleDateString('nl-NL')} ${tNice(s)}`]});
+const msg=t=>{const m=$('msg');m.hidden=false;m.textContent=t;clearTimeout(m._t);m._t=setTimeout(()=>m.hidden=true,6000)};
+
+let dl=null;
+if(window.claude&&claude.use)claude.use('downloads').then(x=>dl=x).catch(()=>{});
+
+$('xl').addEventListener('click',async()=>{
+  if(!data.length)return msg('Er is nog niets om te exporteren.');
+  if(!window.XLSX)return msg('Excel-onderdeel is niet geladen. Gebruik "Kopieer als tabel".');
+  const ws=XLSX.utils.aoa_to_sheet([HEAD,...rows()]);
+  ws['!cols']=[12,7,12,12,30,8,30,16,30,40,14,60,18].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Dagboek');
+  const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  const name=`dagboek-benen-${dKey(new Date())}.xlsx`;
+  if(dl){try{await dl.save({filename:name,data:new Uint8Array(buf)});msg('Excel-bestand opgeslagen.')}catch(e){if(e.code!=='declined')msg('Downloaden lukt hier niet. Gebruik "Kopieer als tabel" en plak in Excel.')}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
+  msg('Excel-bestand wordt gedownload. Lukt het niet? Gebruik "Kopieer als tabel".');
+});
+
+$('cp').addEventListener('click',async()=>{
+  const tsv=[HEAD,...rows()].map(r=>r.map(c=>String(c).replace(/[\t\n]/g,' ')).join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(tsv);msg('Gekopieerd. Plak het in Excel met Ctrl+V.')}catch(e){msg('Kopiëren lukte niet in deze browser.')}
+});
+
+$('imp').addEventListener('change',async ev=>{
+  const f=ev.target.files[0];if(!f||!window.XLSX)return;
+  try{
+    const wb=XLSX.read(await f.arrayBuffer());const r=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false}).slice(1);
+    let n=0;const have=new Set(data.map(e=>e.ts));
+    r.forEach(x=>{if(!x[0])return;const [dd,mm,yy]=String(x[0]).split(/[-\/.]/).map(Number);const [h,mi]=String(x[1]||'0:0').split(':').map(Number);
+      const ts=new Date(yy<100?2000+yy:yy,mm-1,dd,h,mi).getTime();if(isNaN(ts)||have.has(ts))return;
+      const L=v=>String(v||'').split(', ').filter(Boolean);
+      const acts=L(x[9]).map(s=>{const m=s.match(/^(.*) \((.*)\)$/);return m?{a:m[1],d:(DUR.find(d=>d[1]===m[2])||[0])[0]||0}:{a:s,d:0}});
+      data.push({id:ts,ts,score:+x[2]||5,loc:L(x[4]),side:x[5]||'',sym:L(x[6]),kd:x[7]||'',help:x[8]||'',acts,text:x[11]||''});n++});
+    persist();render();msg(`${n} notities teruggezet.`);
+  }catch(e){msg('Dit bestand kon niet worden gelezen.')}
+  ev.target.value='';
+});
+
+reset();show();
+}
+</script>
+</body>
+</html>
